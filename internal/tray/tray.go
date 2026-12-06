@@ -33,6 +33,24 @@ func (m *Menu) Render() []model.TrayItem {
 	return out
 }
 
+// Relabel 是托盘菜单的语言刷新点：对所有带 Key 的项用 tr 重新取文案，
+// 返回重取条数；没有 Key 的项保持构造时的字面 Label 不变。
+func (m *Menu) Relabel(tr func(key string) string) int {
+	n := 0
+	for i := range m.items {
+		if m.items[i].Key != "" {
+			m.items[i].Label = tr(m.items[i].Key)
+			n++
+		}
+	}
+	return n
+}
+
+// Items 返回菜单项的副本（含当前缓存文案与勾选状态），供普查与测试。
+func (m *Menu) Items() []model.TrayItem {
+	return append([]model.TrayItem(nil), m.items...)
+}
+
 // SetChecked 勾选或取消，返回是否找到该项。
 func (m *Menu) SetChecked(id string, checked bool) bool {
 	for i := range m.items {

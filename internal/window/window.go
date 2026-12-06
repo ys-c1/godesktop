@@ -49,6 +49,7 @@ func (m *Manager) Open(w model.Window) model.Window {
 	w.Visible = true
 	if old, ok := m.wins[w.ID]; ok {
 		old.Title = w.Title
+		old.TitleKey = w.TitleKey
 		old.Kind = w.Kind
 		old.Bounds = w.Bounds
 		m.raise(w.ID)
@@ -80,6 +81,39 @@ func (m *Manager) Focus(id string) (string, error) {
 	}
 	m.raise(id)
 	return id, nil
+}
+
+// Get 返回窗口快照副本。
+func (m *Manager) Get(id string) (model.Window, error) {
+	w, ok := m.wins[id]
+	if !ok {
+		return model.Window{}, model.ErrNotFound
+	}
+	return *w, nil
+}
+
+// SetTitle 重新设置窗口标题。切语言不重启进程，但窗口标题必须重新取一次。
+func (m *Manager) SetTitle(id, title string) error {
+	w, ok := m.wins[id]
+	if !ok {
+		return model.ErrNotFound
+	}
+	w.Title = title
+	return nil
+}
+
+// RetitleAll 对所有带 TitleKey 的窗口用 titleOf 重新取标题，
+// 返回被重取的窗口 ID（按 Z 序）。没有 TitleKey 的字面标题窗口不受影响。
+func (m *Manager) RetitleAll(titleOf func(key string) string) []string {
+	var ids []string
+	for _, id := range m.order {
+		w := m.wins[id]
+		if w.TitleKey != "" {
+			w.Title = titleOf(w.TitleKey)
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 // Close 关闭窗口并从栈中移除。

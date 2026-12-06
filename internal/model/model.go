@@ -17,17 +17,19 @@ type Rect struct {
 
 // Window 是一个窗口。
 type Window struct {
-	ID      string
-	Title   string
-	Kind    string
-	Visible bool
-	Z       int
-	Bounds  Rect
+	ID       string
+	Title    string
+	TitleKey string // 标题文案的 i18n key；非空时切语言要重新取一次标题
+	Kind     string
+	Visible  bool
+	Z        int
+	Bounds   Rect
 }
 
 // TrayItem 是托盘菜单项。
 type TrayItem struct {
 	ID      string
+	Key     string // 文案的 i18n key；非空时切语言由托盘刷新点按 key 重取
 	Label   string
 	Enabled bool
 	Checked bool

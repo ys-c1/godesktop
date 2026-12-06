@@ -1,0 +1,65 @@
+{
+  "menu.file": "File",
+  "menu.edit": "Edit",
+  "menu.view": "View",
+  "menu.help": "Help",
+
+  "file.new": "New",
+  "file.open": "Open…",
+  "file.recent": "Recent",
+  "file.exit": "Exit",
+
+  "edit.undo": "Undo",
+  "edit.redo": "Redo",
+  "edit.clipboard": "Clipboard",
+  "edit.find": "Find…",
+
+  "view.reload": "Reload",
+  "view.appearance": "Appearance",
+
+  "help.docs": "Documentation",
+  "help.about": "About",
+
+  "file.recent.projects": "Recent Projects",
+  "file.recent.folders": "Recent Folders",
+  "file.recent.files": "Recent Files",
+  "file.recent.workspace": "Open Workspace",
+  "file.recent.export": "Export List",
+  "file.recent.clear": "Clear History",
+
+  "edit.clipboard.cut": "Cut",
+  "edit.clipboard.copy": "Copy",
+  "edit.clipboard.paste": "Paste",
+  "edit.clipboard.selectall": "Select All",
+  "edit.clipboard.copyplain": "Copy as Plain Text",
+  "edit.clipboard.pasteplain": "Paste as Plain Text",
+
+  "view.appearance.light": "Light Theme",
+  "view.appearance.dark": "Dark Theme",
+  "view.appearance.system": "Follow System",
+  "view.appearance.fontsmall": "Small Font",
+  "view.appearance.fontmedium": "Medium Font",
+  "view.appearance.fontlarge": "Large Font",
+
+  "help.about.license": "Open Source Licenses",
+  "help.about.version": "Version Info",
+  "help.about.checkupdate": "Check for Updates",
+  "help.about.feedback": "Report Issue",
+  "help.about.docs": "User Guide",
+  "help.about.shortcuts": "Keyboard Shortcuts",
+
+  "tray.show": "Show Main Window",
+  "tray.pause": "Pause Background Tasks",
+  "tray.checkupdate": "Check for Updates",
+  "tray.quit": "Quit godesktop",
+
+  "title.main": "Home",
+  "title.prefs": "Settings",
+  "title.logs": "Logs",
+
+  "ctx.main.refresh": "Refresh",
+  "ctx.main.openfolder": "Open Containing Folder",
+  "ctx.main.copyid": "Copy Window ID",
+  "ctx.prefs.reset": "Reset to Defaults",
+  "ctx.prefs.export": "Export Configuration"
+}
