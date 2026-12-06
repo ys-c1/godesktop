@@ -31,4 +31,9 @@ func main() {
 
 	plan := api.Plan{Version: "1.2.0", Percent: 10}
 	fmt.Println("offer:", plan.ShouldOffer("user-1"), "decide:", api.DecideUpdate(1, 5, &plan), "percent:", plan.Percent)
+
+	// 通道切换：从测试通道 2.0.0 切回稳定通道，降级跨度由数据结构兼容性压住。
+	cfg := api.DefaultDowngradeConfig()
+	fmt.Println()
+	fmt.Print(api.PlanDowngrade(cfg, 4))
 }
