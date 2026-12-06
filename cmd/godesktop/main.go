@@ -31,4 +31,18 @@ func main() {
 
 	plan := api.Plan{Version: "1.2.0", Percent: 10}
 	fmt.Println("offer:", plan.ShouldOffer("user-1"), "decide:", api.DecideUpdate(1, 5, &plan), "percent:", plan.Percent)
+
+	// 合盖唤醒：多个模块各自登记时间跳变事件，一次 Jump 只广播一次；
+	// tray 模块卸载时注销，之后的广播不再触发它。
+	var wakeHits [3]int
+	modules := []string{"window", "ipc", "tray"}
+	subs := make([]*api.WakeSubscription, len(modules))
+	for i, name := range modules {
+		i := i
+		subs[i] = app.Wake.Register(name, func(api.WakeJump) { wakeHits[i]++ })
+	}
+	app.Wake.Broadcast(api.WakeJump{Seq: 1, ID: "demo-wake-1", Gap: 15_000_000_000})
+	subs[2].Unregister() // tray 卸载：必须注销
+	app.Wake.Broadcast(api.WakeJump{Seq: 2, ID: "demo-wake-2", Gap: 15_000_000_000})
+	fmt.Printf("wake: hits(window,ipc,tray)=%v active-registrations=%d\n", wakeHits, app.Wake.Len())
 }

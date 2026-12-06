@@ -9,6 +9,7 @@ import (
 	"godesktop/internal/model"
 	"godesktop/internal/tray"
 	"godesktop/internal/update"
+	"godesktop/internal/wake"
 	"godesktop/internal/window"
 )
 
@@ -34,12 +35,13 @@ func DefaultOptions() Options {
 	return Options{IPCTimeoutMS: 800, ScreenW: 1920, ScreenH: 1080, MaxTrail: 3}
 }
 
-// App 把五块能力装在一起。
+// App 把六块能力装在一起。
 type App struct {
 	Opt     Options
 	Windows *window.Manager
 	IPC     *ipc.Router
 	Life    *lifecycle.Manager
+	Wake    *wake.Bus
 }
 
 // New 建应用。
@@ -49,6 +51,7 @@ func New(opt Options) *App {
 		Windows: window.New(model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH}),
 		IPC:     ipc.New(time.Duration(opt.IPCTimeoutMS) * time.Millisecond),
 		Life:    lifecycle.New(),
+		Wake:    wake.NewBus(),
 	}
 }
 
