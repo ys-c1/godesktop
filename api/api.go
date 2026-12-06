@@ -7,6 +7,7 @@ import (
 	"godesktop/internal/ipc"
 	"godesktop/internal/lifecycle"
 	"godesktop/internal/model"
+	"godesktop/internal/topmost"
 	"godesktop/internal/tray"
 	"godesktop/internal/update"
 	"godesktop/internal/window"
@@ -14,11 +15,20 @@ import (
 
 // 类型别名。
 type (
-	Window   = model.Window
-	Rect     = model.Rect
-	TrayItem = model.TrayItem
-	State    = lifecycle.State
-	Plan     = update.Plan
+	Window         = model.Window
+	Rect           = model.Rect
+	TrayItem       = model.TrayItem
+	State          = lifecycle.State
+	Plan           = update.Plan
+	FullscreenMode = topmost.Mode
+	TopmostStats   = topmost.ModeStats
+)
+
+// 前台呈现方式别名。
+const (
+	ModeWindowed             = topmost.Windowed
+	ModeBorderlessFullscreen = topmost.BorderlessFullscreen
+	ModeExclusiveFullscreen  = topmost.ExclusiveFullscreen
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -38,15 +48,19 @@ func DefaultOptions() Options {
 type App struct {
 	Opt     Options
 	Windows *window.Manager
+	Topmost *topmost.Manager
 	IPC     *ipc.Router
 	Life    *lifecycle.Manager
 }
 
 // New 建应用。
 func New(opt Options) *App {
+	wm := window.New(model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH})
+	tm, _ := topmost.New(wm)
 	return &App{
 		Opt:     opt,
-		Windows: window.New(model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH}),
+		Windows: wm,
+		Topmost: tm,
 		IPC:     ipc.New(time.Duration(opt.IPCTimeoutMS) * time.Millisecond),
 		Life:    lifecycle.New(),
 	}

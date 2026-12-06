@@ -109,6 +109,15 @@ func (m *Manager) Top() string {
 	return m.order[len(m.order)-1]
 }
 
+// Get 按编号取窗口快照，不存在时 ok 为 false。
+func (m *Manager) Get(id string) (model.Window, bool) {
+	w, ok := m.wins[id]
+	if !ok {
+		return model.Window{}, false
+	}
+	return *w, true
+}
+
 // Snapshot 返回按 Z 升序的窗口快照，用于退出时落盘。
 func (m *Manager) Snapshot() []model.Window {
 	out := make([]model.Window, 0, len(m.order))

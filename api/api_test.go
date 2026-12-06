@@ -52,3 +52,23 @@ func TestPlanRollback(t *testing.T) {
 		t.Fatal("回滚后标记未置位")
 	}
 }
+
+func TestTopmostYieldWiring(t *testing.T) {
+	a := New(DefaultOptions())
+	a.Windows.Open(Window{ID: "main", Bounds: Rect{X: 0, Y: 0, W: 960, H: 432}})
+	a.Topmost.Pin("main")
+
+	screen := Rect{X: 0, Y: 0, W: 1920, H: 1080}
+	if err := a.Topmost.OnForeground(ModeExclusiveFullscreen, screen); err != nil {
+		t.Fatal(err)
+	}
+	if a.Topmost.EffectiveTopmost("main") {
+		t.Fatal("独占全屏期间置顶应临时让位")
+	}
+	if got := a.Topmost.Stats(ModeExclusiveFullscreen).MaxOcclusion; got != 0.2 {
+		t.Fatalf("让位前遮挡占比应为 0.2，实为 %.4f", got)
+	}
+	if !a.Topmost.OnExit() || !a.Topmost.EffectiveTopmost("main") {
+		t.Fatal("退出全屏后应自动恢复置顶，无需用户再点")
+	}
+}

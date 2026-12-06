@@ -21,6 +21,18 @@ func main() {
 		fmt.Printf("  %s z=%d bounds=%v\n", w.ID, w.Z, w.Bounds)
 	}
 
+	app.Topmost.Pin("main")
+	app.Topmost.Pin("prefs")
+	fmt.Println("必须让位窗口:", app.Topmost.MustYield(api.ModeExclusiveFullscreen))
+	screen := api.Rect{X: 0, Y: 0, W: app.Opt.ScreenW, H: app.Opt.ScreenH}
+	_ = app.Topmost.OnForeground(api.ModeExclusiveFullscreen, screen)
+	fmt.Printf("独占全屏中置顶生效: main=%v prefs=%v\n",
+		app.Topmost.EffectiveTopmost("main"), app.Topmost.EffectiveTopmost("prefs"))
+	app.Topmost.OnExit()
+	fmt.Printf("退出后自动恢复: main=%v prefs=%v 恢复失败=%d\n",
+		app.Topmost.EffectiveTopmost("main"), app.Topmost.EffectiveTopmost("prefs"),
+		app.Topmost.RestoreFailures())
+
 	_ = app.IPC.Register("ping", func(p string) (string, error) { return "pong:" + p, nil })
 	out, err := app.IPC.Call("ping", "hi")
 	fmt.Println("ipc:", out, err)
