@@ -14,11 +14,16 @@ import (
 
 // 类型别名。
 type (
-	Window   = model.Window
-	Rect     = model.Rect
-	TrayItem = model.TrayItem
-	State    = lifecycle.State
-	Plan     = update.Plan
+	Window       = model.Window
+	Rect         = model.Rect
+	Screen       = model.Screen
+	SnapSnapshot = model.SnapSnapshot
+	TrayItem     = model.TrayItem
+	State        = lifecycle.State
+	Plan         = update.Plan
+
+	// ScreenQuerier 实时查询系统屏幕列表，实现方不得缓存结果。
+	ScreenQuerier = window.ScreenQuerier
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -50,6 +55,13 @@ func New(opt Options) *App {
 		IPC:     ipc.New(time.Duration(opt.IPCTimeoutMS) * time.Millisecond),
 		Life:    lifecycle.New(),
 	}
+}
+
+// NewWithScreens 建应用，屏幕信息每次实时向 q 查询，不默认主屏。
+func NewWithScreens(opt Options, q ScreenQuerier) *App {
+	a := New(opt)
+	a.Windows = window.NewWithScreens(q)
+	return a
 }
 
 // NewTray 建托盘菜单。
