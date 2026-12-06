@@ -55,6 +55,10 @@ func New(opt Options) *App {
 // NewTray 建托盘菜单。
 func NewTray(items []TrayItem) *tray.Menu { return tray.New(items) }
 
+// SetScreens 处理显示拓扑变更：screens[0] 为主屏。不在 screens 上的窗口
+// 会被移回可见区。应在显示器热插拔/分辨率变更事件里调用。
+func (a *App) SetScreens(screens []Rect) int { return a.Windows.SetScreens(screens) }
+
 // DecideUpdate 做灰度判定。
 func DecideUpdate(failPercent, limit int, p *Plan) string {
 	if p == nil {
