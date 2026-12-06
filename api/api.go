@@ -27,6 +27,7 @@ type Options struct {
 	ScreenW      int
 	ScreenH      int
 	MaxTrail     int
+	Screens      []Rect // 多屏时按主屏到副屏给出；为空时用 ScreenW/ScreenH 单屏
 }
 
 // DefaultOptions 返回默认参数。
@@ -44,9 +45,13 @@ type App struct {
 
 // New 建应用。
 func New(opt Options) *App {
+	screens := opt.Screens
+	if len(screens) == 0 {
+		screens = []model.Rect{{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH}}
+	}
 	return &App{
 		Opt:     opt,
-		Windows: window.New(model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH}),
+		Windows: window.NewScreens(screens...),
 		IPC:     ipc.New(time.Duration(opt.IPCTimeoutMS) * time.Millisecond),
 		Life:    lifecycle.New(),
 	}

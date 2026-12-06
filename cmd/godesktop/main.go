@@ -21,6 +21,11 @@ func main() {
 		fmt.Printf("  %s z=%d bounds=%v\n", w.ID, w.Z, w.Bounds)
 	}
 
+	// 恢复：快照可以按任意顺序传入，回放结果始终按 Z 升序，并在最后聚焦原顶层。
+	restored := api.New(api.DefaultOptions())
+	n, focus := restored.Windows.RestoreWithFocus(snap)
+	fmt.Printf("restore: %d 个，焦点=%s，顶层=%s\n", n, focus, restored.Windows.Top())
+
 	_ = app.IPC.Register("ping", func(p string) (string, error) { return "pong:" + p, nil })
 	out, err := app.IPC.Call("ping", "hi")
 	fmt.Println("ipc:", out, err)
