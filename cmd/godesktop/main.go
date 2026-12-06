@@ -31,4 +31,37 @@ func main() {
 
 	plan := api.Plan{Version: "1.2.0", Percent: 10}
 	fmt.Println("offer:", plan.ShouldOffer("user-1"), "decide:", api.DecideUpdate(1, 5, &plan), "percent:", plan.Percent)
+
+	// 文档层广播刷新：同一文档多窗口、托盘挂起窗口的旧内容问题。
+	fleet, saves := api.DemoFleet(), api.DemoSaves()
+	old := api.DocSelfWatch(fleet, saves)
+	fmt.Printf("旧方案各自监听: 可见 %d/%d 残留, 挂起 %d/%d 残留, 总占比 %.1f%%\n",
+		old.VisibleStale, old.VisibleTotal, old.SuspendedStale, old.SuspendedTotal, old.Percent())
+
+	hub := api.DocBroadcastBeforeResume(fleet, saves)
+	mid := hub.Stats("")
+	fmt.Printf("广播·挂起期间: 可见 %d/%d 残留, 挂起 %d/%d 残留(已排队待追平)\n",
+		mid.VisibleStale, mid.VisibleTotal, mid.SuspendedStale, mid.SuspendedTotal)
+	for _, s := range fleet {
+		if s.Suspended {
+			_ = hub.SetState(s.WindowID, api.Visible)
+		}
+	}
+	fresh := hub.Stats("")
+	fmt.Printf("广播·恢复可见: 可见 %d/%d 残留, 挂起 %d/%d 残留, 总占比 %.1f%%, 丢弃事件 %d\n",
+		fresh.VisibleStale, fresh.VisibleTotal, fresh.SuspendedStale, fresh.SuspendedTotal, fresh.Percent(), hub.Dropped())
+
+	doc := "doc-a"
+	fmt.Println("doc-a 必须接收广播的集合:", hub.Recipients(doc))
+	outside := hub.Outside(doc)
+	stale := 0
+	for _, id := range outside {
+		v, _ := hub.Window(id)
+		dv, _ := hub.DocVersion(v.DocID)
+		if v.Applied < dv {
+			stale++
+		}
+	}
+	fmt.Printf("集合外窗口 %d 个, 被 doc-a 惊动的事件 0, 残留 %d, 集合外残留占比 %.1f%%\n",
+		len(outside), stale, float64(stale)*100/float64(len(outside)))
 }
