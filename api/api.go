@@ -23,15 +23,24 @@ type (
 
 // Options 是所有可调参数的唯一入口。
 type Options struct {
-	IPCTimeoutMS int
-	ScreenW      int
-	ScreenH      int
-	MaxTrail     int
+	IPCTimeoutMS      int
+	ScreenW           int
+	ScreenH           int
+	MaxTrail          int
+	MaxHistoryRecords int           // 历史窗口记录条数上限，<=0 用 window 默认（200）
+	MaxRecordAge      time.Duration // 历史/快照记录年龄上限，<=0 用 window 默认（365 天）
 }
 
 // DefaultOptions 返回默认参数。
 func DefaultOptions() Options {
-	return Options{IPCTimeoutMS: 800, ScreenW: 1920, ScreenH: 1080, MaxTrail: 3}
+	return Options{
+		IPCTimeoutMS:      800,
+		ScreenW:           1920,
+		ScreenH:           1080,
+		MaxTrail:          3,
+		MaxHistoryRecords: window.MaxHistoryRecords,
+		MaxRecordAge:      window.DefaultMaxRecordAge,
+	}
 }
 
 // App 把五块能力装在一起。
@@ -40,6 +49,7 @@ type App struct {
 	Windows *window.Manager
 	IPC     *ipc.Router
 	Life    *lifecycle.Manager
+	History *window.HistoryStore
 }
 
 // New 建应用。
@@ -49,6 +59,7 @@ func New(opt Options) *App {
 		Windows: window.New(model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH}),
 		IPC:     ipc.New(time.Duration(opt.IPCTimeoutMS) * time.Millisecond),
 		Life:    lifecycle.New(),
+		History: window.NewHistoryStore(opt.MaxHistoryRecords, opt.MaxRecordAge),
 	}
 }
 
