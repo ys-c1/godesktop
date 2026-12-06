@@ -82,6 +82,26 @@ func (m *Manager) Focus(id string) (string, error) {
 	return id, nil
 }
 
+// Show 只把窗口标记为可见（取消隐藏/最小化的模型层表达），
+// 不改变 Z 序、不请求系统前台——"只显示"与"显示并激活"的差别就在这里。
+func (m *Manager) Show(id string) error {
+	w, ok := m.wins[id]
+	if !ok {
+		return model.ErrNotFound
+	}
+	w.Visible = true
+	return nil
+}
+
+// Visible 报告窗口当前是否可见。
+func (m *Manager) Visible(id string) (bool, error) {
+	w, ok := m.wins[id]
+	if !ok {
+		return false, model.ErrNotFound
+	}
+	return w.Visible, nil
+}
+
 // Close 关闭窗口并从栈中移除。
 func (m *Manager) Close(id string) error {
 	if _, ok := m.wins[id]; !ok {
