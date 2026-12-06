@@ -1,12 +1,55 @@
 package dropzone
 
-import "testing"
+import (
+	"testing"
+
+	"godesktop/internal/pathdecode"
+)
 
 func TestParseCaseInsensitive(t *testing.T) {
 	v := Parse([]string{"/a/IMG.PNG", "/a/x.exe"}, []string{".png", ".jpg"})
 	if len(v.Accepted) != 1 || len(v.Rejected) != 1 {
 		t.Fatalf("判定不对：%+v", v)
 	}
+}
+
+// 拖放入口走统一解码：GBK 字节进，中文路径出，判定仍然按扩展名工作。
+func TestParseRawDecodesGBK(t *testing.T) {
+	sys := pathdecode.FromCodePage(936)
+	pathdecode.WithSystem(sys, func() {
+		rawOK, err := sys.Encode("C:/Users/张三/会议纪要.docx")
+		if err != nil {
+			t.Fatal(err)
+		}
+		rawBad, err := sys.Encode("C:/Users/张三/截图.png")
+		if err != nil {
+			t.Fatal(err)
+		}
+		v := ParseRaw([]string{rawOK, rawBad}, []string{".docx"})
+		if len(v.Accepted) != 1 || len(v.Rejected) != 1 {
+			t.Fatalf("判定不对：%+v", v)
+		}
+		if v.Accepted[0] != "C:/Users/张三/会议纪要.docx" {
+			t.Fatalf("接收路径应为解码后的中文：%q", v.Accepted[0])
+		}
+		if v.Rejected[0] != "C:/Users/张三/截图.png" {
+			t.Fatalf("拒绝路径应为解码后的中文：%q", v.Rejected[0])
+		}
+		for _, p := range append(v.Accepted, v.Rejected...) {
+			if p == "" || containsQuestionMark(p) {
+				t.Fatalf("路径不应含问号或为空：%q", p)
+			}
+		}
+	})
+}
+
+func containsQuestionMark(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] == '?' {
+			return true
+		}
+	}
+	return false
 }
 
 func TestHeadAllowed(t *testing.T) {

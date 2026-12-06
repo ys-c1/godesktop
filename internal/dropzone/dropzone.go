@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"godesktop/internal/model"
+	"godesktop/internal/pathdecode"
 )
 
 // Verdict 是一次投放的判定结果。
@@ -13,6 +14,12 @@ type Verdict struct {
 	Accepted []string
 	Rejected []string
 	Reason   map[string]string
+}
+
+// ParseRaw 是拖放入口，raw 是平台交付的原始路径字节（Windows 为 ACP 字节）。
+// 解码统一交给 pathdecode，本函数不自行处理编码；判定与 Parse 共用同一份逻辑。
+func ParseRaw(raw []string, allow []string) *Verdict {
+	return Parse(pathdecode.DecodeAll(raw), allow)
 }
 
 // Parse 按扩展名白名单判定，扩展名统一小写。
