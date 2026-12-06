@@ -5,13 +5,19 @@ import (
 	"os"
 
 	"godesktop/api"
+	"godesktop/internal/accessibility"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: godesktop demo")
+		fmt.Fprintln(os.Stderr, "usage: godesktop [demo|nameaudit]")
 		os.Exit(2)
 	}
+	// nameaudit：无障碍可读名称审计（补名称集合 + 读错占比差值 + 按钮/菜单分开判定）。
+	if os.Args[1] == "nameaudit" {
+		os.Exit(accessibility.RunCLI(os.Args[2:], os.Stdout))
+	}
+
 	app := api.New(api.DefaultOptions())
 	app.Windows.Open(api.Window{ID: "main", Title: "主页", Bounds: api.Rect{X: 100, Y: 100, W: 800, H: 600}})
 	app.Windows.Open(api.Window{ID: "prefs", Title: "设置", Bounds: api.Rect{X: 3000, Y: 2000, W: 400, H: 300}})
@@ -25,7 +31,7 @@ func main() {
 	out, err := app.IPC.Call("ping", "hi")
 	fmt.Println("ipc:", out, err)
 
-	menu := api.NewTray([]api.TrayItem{{ID: "open", Label: "打开", Enabled: true}, {ID: "exit", Label: "退出", Enabled: true}})
+	menu := api.NewTray(api.AppTrayItems())
 	menu.Rule(func(it api.TrayItem) bool { return it.ID != "exit" })
 	fmt.Println("tray enabled:", menu.Enabled(), "check:", menu.SetChecked("open", true))
 

@@ -29,6 +29,7 @@ type Window struct {
 type TrayItem struct {
 	ID      string
 	Label   string
+	Key     string // Label 的多语言 key；非空时无障碍名称随语言解析，不用硬编码文案
 	Enabled bool
 	Checked bool
 }
