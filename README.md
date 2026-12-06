@@ -7,6 +7,7 @@
 - `internal/tray/` 启用规则与勾选状态
 - `internal/lifecycle/` 单实例锁、退出排空、状态保留
 - `internal/update/` 按用户哈希放量、失败率回滚
+- `internal/crashdump/` 崩溃转储保留策略：时间窗口加数量与字节双上限
 - `cmd/godesktop/` 命令行演示
 
 ```
