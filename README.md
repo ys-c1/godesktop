@@ -13,3 +13,4 @@
 make test
 go run ./cmd/godesktop demo
 ```
+- `internal/installer/` 安装包 SHA-256 校验与重下提示、管理员/普通账户双路径、降级到用户目录与重启提示

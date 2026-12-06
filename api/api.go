@@ -4,6 +4,7 @@ package api
 import (
 	"time"
 
+	"godesktop/internal/installer"
 	"godesktop/internal/ipc"
 	"godesktop/internal/lifecycle"
 	"godesktop/internal/model"
@@ -19,6 +20,13 @@ type (
 	TrayItem = model.TrayItem
 	State    = lifecycle.State
 	Plan     = update.Plan
+
+	Account    = installer.Account
+	PathPlan   = installer.PathPlan
+	Receipt    = installer.Receipt
+	Installer  = installer.Installer
+	InstallRes = installer.Result
+	Platform   = installer.Platform
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -54,6 +62,21 @@ func New(opt Options) *App {
 
 // NewTray 建托盘菜单。
 func NewTray(items []TrayItem) *tray.Menu { return tray.New(items) }
+
+// Checklist 返回必须降级到用户目录的安装路径集合。
+func Checklist(platform Platform, home, app string) ([]PathPlan, error) {
+	return installer.Checklist(platform, home, app)
+}
+
+// Tally 统计两条权限路径与两种账户下的失败、静默失败。
+func Tally(results []InstallRes) installer.AccountMetrics {
+	return installer.Tallies(results)
+}
+
+// CompareInstall 核对降级前后的失败占比。
+func CompareInstall(before, after []InstallRes) installer.Comparison {
+	return installer.Compare(before, after)
+}
 
 // DecideUpdate 做灰度判定。
 func DecideUpdate(failPercent, limit int, p *Plan) string {
