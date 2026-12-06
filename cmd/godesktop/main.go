@@ -31,4 +31,16 @@ func main() {
 
 	plan := api.Plan{Version: "1.2.0", Percent: 10}
 	fmt.Println("offer:", plan.ShouldOffer("user-1"), "decide:", api.DecideUpdate(1, 5, &plan), "percent:", plan.Percent)
+
+	// 打开 85 个项目目录：句柄预算 24，其余按最近访问退到轮询。
+	for i := 0; i < 85; i++ {
+		app.Watches.Open(fmt.Sprintf("project-%02d", i))
+	}
+	scope := app.Watches.Scope()
+	fmt.Printf("watch: %s\n", app.Watches.String())
+	fmt.Printf("  watched=%d cold=%d retrying=%d abandoned=%d\n",
+		len(scope.Watched), len(scope.Cold), len(scope.Retrying), len(scope.Abandoned))
+	for _, a := range app.Watches.Alerts() {
+		fmt.Printf("  alert: %s 连续失败 %d 次（%s）\n", a.Dir, a.Failures, a.Reason)
+	}
 }
