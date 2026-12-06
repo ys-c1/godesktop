@@ -6,6 +6,7 @@
 - `internal/ipc/` 通道注册、同步调用超时、异步配对
 - `internal/tray/` 启用规则与勾选状态
 - `internal/lifecycle/` 单实例锁、退出排空、状态保留
+- `internal/config/` 配置文件独占锁（flock + 持有者/租期）、读改写、原子整体替换
 - `internal/update/` 按用户哈希放量、失败率回滚
 - `cmd/godesktop/` 命令行演示
 
