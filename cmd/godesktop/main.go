@@ -9,9 +9,18 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: godesktop demo")
+		fmt.Fprintln(os.Stderr, "usage: godesktop [demo|autostart]")
 		os.Exit(2)
 	}
+	switch os.Args[1] {
+	case "autostart":
+		runAutostartDemo()
+	default:
+		runDemo()
+	}
+}
+
+func runDemo() {
 	app := api.New(api.DefaultOptions())
 	app.Windows.Open(api.Window{ID: "main", Title: "主页", Bounds: api.Rect{X: 100, Y: 100, W: 800, H: 600}})
 	app.Windows.Open(api.Window{ID: "prefs", Title: "设置", Bounds: api.Rect{X: 3000, Y: 2000, W: 400, H: 300}})

@@ -4,6 +4,7 @@ package api
 import (
 	"time"
 
+	"godesktop/internal/autostart"
 	"godesktop/internal/ipc"
 	"godesktop/internal/lifecycle"
 	"godesktop/internal/model"
@@ -36,10 +37,11 @@ func DefaultOptions() Options {
 
 // App 把五块能力装在一起。
 type App struct {
-	Opt     Options
-	Windows *window.Manager
-	IPC     *ipc.Router
-	Life    *lifecycle.Manager
+	Opt       Options
+	Windows   *window.Manager
+	IPC       *ipc.Router
+	Life      *lifecycle.Manager
+	Autostart *autostart.Manager
 }
 
 // New 建应用。
