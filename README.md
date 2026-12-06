@@ -5,6 +5,7 @@
 - `internal/window/` Z 序、夹屏、快照恢复
 - `internal/ipc/` 通道注册、同步调用超时、异步配对
 - `internal/tray/` 启用规则与勾选状态
+- `internal/shell/` 外壳状态位：关闭清位、最小化只隐藏
 - `internal/lifecycle/` 单实例锁、退出排空、状态保留
 - `internal/update/` 按用户哈希放量、失败率回滚
 - `cmd/godesktop/` 命令行演示
