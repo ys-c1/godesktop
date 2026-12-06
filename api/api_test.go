@@ -52,3 +52,34 @@ func TestPlanRollback(t *testing.T) {
 		t.Fatal("回滚后标记未置位")
 	}
 }
+
+func TestGlassWiring(t *testing.T) {
+	// 内存存储路径：无 ConfigDir 时服务仍可用，未适配平台安全降级。
+	a := New(Options{IPCTimeoutMS: 800, ScreenW: 800, ScreenH: 600, MaxTrail: 3,
+		AppVersion: "1.0.0", GlassProbeTimeoutMS: 1000})
+	d := a.ResolveGlass()
+	if d.Style != GlassStyleSolid {
+		t.Fatalf("未适配平台应降级实心底，实为 %s", d.Style)
+	}
+
+	// 手动 on 开关可用并即时生效。
+	if err := a.SetGlassOverride(GlassOverrideOn); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.ResolveGlass(); got.Style != GlassStyleGlass || !got.Overridden {
+		t.Fatalf("手动 on 应强行开启，实为 %+v", got)
+	}
+
+	// 落盘路径：带 ConfigDir 时缓存与开关写文件，重建应用后开关仍在。
+	dir := t.TempDir()
+	a2 := New(Options{IPCTimeoutMS: 800, ScreenW: 800, ScreenH: 600, MaxTrail: 3,
+		AppVersion: "1.0.0", ConfigDir: dir, GlassProbeTimeoutMS: 1000})
+	if err := a2.SetGlassOverride(GlassOverrideOff); err != nil {
+		t.Fatal(err)
+	}
+	a3 := New(Options{IPCTimeoutMS: 800, ScreenW: 800, ScreenH: 600, MaxTrail: 3,
+		AppVersion: "1.0.0", ConfigDir: dir, GlassProbeTimeoutMS: 1000})
+	if got := a3.ResolveGlass(); got.Style != GlassStyleSolid || got.Source != "override" {
+		t.Fatalf("开关应跨应用实例保留，实为 %+v", got)
+	}
+}
