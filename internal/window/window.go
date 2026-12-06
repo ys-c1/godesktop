@@ -137,3 +137,45 @@ func (m *Manager) Restore(snap []model.Window) int {
 	}
 	return restored
 }
+
+// DedupKey 返回文档窗口的去重键：文件路径 + 文档标识。
+// 只比文件名不够：同名不同目录、同路径不同文档都必须区分开。
+// 非文档窗口（无路径）返回空串，不参与去重。
+func DedupKey(w model.Window) string {
+	if w.Path == "" {
+		return ""
+	}
+	return w.Path + "\x00" + w.DocID
+}
+
+// RestoreMerged 崩溃重启恢复：先恢复快照，再应用命令行打开请求。
+// 优先级：命令行意图 > 快照。同一去重键复用已恢复的窗口，
+// 用命令行的标题与位置更新并置顶，而不是再开一个。
+// 命令行重复指定同一文件时合并成一次打开。
+// 返回（快照恢复数， 命令行新开数）。
+func (m *Manager) RestoreMerged(snap, cli []model.Window) (restored, opened int) {
+	restored = m.Restore(snap)
+	keys := map[string]string{} // dedupKey -> window ID
+	for _, id := range m.order {
+		if k := DedupKey(*m.wins[id]); k != "" {
+			keys[k] = id
+		}
+	}
+	for _, w := range cli {
+		if k := DedupKey(w); k != "" {
+			if id, ok := keys[k]; ok {
+				old := m.wins[id]
+				old.Title = w.Title
+				old.Kind = w.Kind
+				old.Bounds = m.Clamp(w.Bounds)
+				old.Visible = true
+				m.raise(id)
+				continue
+			}
+			keys[k] = w.ID
+		}
+		m.Open(w)
+		opened++
+	}
+	return restored, opened
+}

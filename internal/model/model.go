@@ -23,6 +23,8 @@ type Window struct {
 	Visible bool
 	Z       int
 	Bounds  Rect
+	Path    string // 文档窗口的文件路径，非文档窗口为空
+	DocID   string // 文档标识，同一路径的不同文档互不合并
 }
 
 // TrayItem 是托盘菜单项。
