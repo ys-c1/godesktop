@@ -10,13 +10,35 @@ import (
 // Manager 管一组窗口。
 type Manager struct {
 	screen model.Rect
+	layout *Layout
 	wins   map[string]*model.Window
 	order  []string // 从底到顶
+
+	// 全屏往返记录：窗口 ID -> 记录，fsOrder 保留进入顺序。
+	fs      map[string]*FullscreenRecord
+	fsOrder []string
+	fsSeq   int
 }
 
-// New 建窗口管理器，screen 是可用屏幕区域。
+// New 建窗口管理器，screen 是默认（单屏）可用屏幕区域。
+// 多屏拓扑用 SetLayout / NewWithLayout 提供。
 func New(screen model.Rect) *Manager {
-	return &Manager{screen: screen, wins: map[string]*model.Window{}}
+	return &Manager{
+		screen: screen,
+		layout: NewLayout(NewMonitor("primary", screen, 0, TaskbarBottom, true)),
+		wins:   map[string]*model.Window{},
+		fs:     map[string]*FullscreenRecord{},
+	}
+}
+
+// NewWithLayout 用完整多屏拓扑建管理器，旧的单屏 Clamp 基准取主屏 Bounds。
+func NewWithLayout(ms ...model.Monitor) *Manager {
+	m := New(model.Rect{})
+	m.SetLayout(ms)
+	if p, ok := m.layout.Primary(); ok {
+		m.screen = p.Bounds
+	}
+	return m
 }
 
 // Clamp 把窗口矩形夹回屏幕内，保证至少露出标题栏。
@@ -44,13 +66,26 @@ func (m *Manager) Clamp(r model.Rect) model.Rect {
 }
 
 // Open 打开或更新窗口，并置顶。
+// 窗口带稳定 MonitorID 且拓扑中存在时，按【所属屏工作区】夹取；
+// 否则走旧的单屏 Clamp（保证既有单屏行为不变）。
 func (m *Manager) Open(w model.Window) model.Window {
-	w.Bounds = m.Clamp(w.Bounds)
+	if mon, ok := m.layout.Get(w.MonitorID); ok && w.MonitorID != "" {
+		w.Bounds = clampInto(w.Bounds, mon.WorkArea)
+	} else {
+		w.Bounds = m.Clamp(w.Bounds)
+	}
 	w.Visible = true
+	if w.WinState == "" {
+		w.WinState = model.WindowStateNormal
+	}
 	if old, ok := m.wins[w.ID]; ok {
 		old.Title = w.Title
 		old.Kind = w.Kind
 		old.Bounds = w.Bounds
+		old.MonitorID = w.MonitorID
+		if w.WinState != "" {
+			old.WinState = w.WinState
+		}
 		m.raise(w.ID)
 		return *old
 	}
@@ -119,14 +154,24 @@ func (m *Manager) Snapshot() []model.Window {
 	return out
 }
 
-// Restore 用快照恢复窗口栈，越界窗口会被夹回屏幕。
+// Restore 用快照恢复窗口栈。
+// 快照窗口带 MonitorID 且该屏仍在拓扑中时，按所属屏工作区夹回
+// （屏幕归属与矩形一起还原）；无编号的旧快照走旧的单屏 Clamp。
+// 越界窗口会被夹回可显示区域。
 func (m *Manager) Restore(snap []model.Window) int {
 	restored := 0
 	for _, w := range snap {
 		if !w.Visible {
 			continue
 		}
-		w.Bounds = m.Clamp(w.Bounds)
+		if mon, ok := m.layout.Get(w.MonitorID); ok && w.MonitorID != "" {
+			w.Bounds = clampInto(w.Bounds, mon.WorkArea)
+		} else {
+			w.Bounds = m.Clamp(w.Bounds)
+		}
+		if w.WinState == "" {
+			w.WinState = model.WindowStateNormal
+		}
 		c := w
 		m.wins[w.ID] = &c
 		m.order = append(m.order, w.ID)

@@ -7,9 +7,9 @@ import (
 	"godesktop/api"
 )
 
-func main() {
+func runDemo() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: godesktop demo")
+		fmt.Fprintln(os.Stderr, "usage: godesktop demo|fsdemo")
 		os.Exit(2)
 	}
 	app := api.New(api.DefaultOptions())

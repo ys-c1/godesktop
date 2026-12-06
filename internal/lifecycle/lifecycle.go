@@ -5,12 +5,20 @@ import (
 	"sync"
 
 	"godesktop/internal/model"
+	"godesktop/internal/window"
 )
 
 // State 是退出时要落盘的状态。
+//
+// Windows 是窗口栈快照（含每窗 MonitorID）；Monitors 是本次会话的
+// 显示器拓扑；Fullscreen 是尚未退出的全屏往返记录——三者合起来就是
+// 全屏前后必须保存的状态集合，缺 MonitorID/Fullscreen 记录就会复现
+// “恢复跑到别的屏、遮住任务栏”的事故。
 type State struct {
-	Windows []model.Window
-	LastMsg string
+	Windows    []model.Window
+	Monitors   []model.Monitor
+	Fullscreen []window.FullscreenRecord
+	LastMsg    string
 }
 
 // Manager 管进程生命周期。

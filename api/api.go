@@ -26,12 +26,13 @@ type Options struct {
 	IPCTimeoutMS int
 	ScreenW      int
 	ScreenH      int
+	TaskbarH     int // 主显示器任务栏厚度；0 表示不预留任务栏带
 	MaxTrail     int
 }
 
 // DefaultOptions 返回默认参数。
 func DefaultOptions() Options {
-	return Options{IPCTimeoutMS: 800, ScreenW: 1920, ScreenH: 1080, MaxTrail: 3}
+	return Options{IPCTimeoutMS: 800, ScreenW: 1920, ScreenH: 1080, TaskbarH: 40, MaxTrail: 3}
 }
 
 // App 把五块能力装在一起。
@@ -44,9 +45,16 @@ type App struct {
 
 // New 建应用。
 func New(opt Options) *App {
+	wm := window.New(model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH})
+	if opt.TaskbarH > 0 && opt.ScreenW > 0 && opt.ScreenH > 0 {
+		wm.SetLayout([]model.Monitor{
+			window.NewMonitor("primary", model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH},
+				opt.TaskbarH, window.TaskbarBottom, true),
+		})
+	}
 	return &App{
 		Opt:     opt,
-		Windows: window.New(model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH}),
+		Windows: wm,
 		IPC:     ipc.New(time.Duration(opt.IPCTimeoutMS) * time.Millisecond),
 		Life:    lifecycle.New(),
 	}
