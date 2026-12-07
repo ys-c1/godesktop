@@ -52,3 +52,37 @@ func TestPlanRollback(t *testing.T) {
 		t.Fatal("回滚后标记未置位")
 	}
 }
+
+func TestTrayDropSharesMainPipeline(t *testing.T) {
+	a := New(DefaultOptions())
+	tc := a.NewTrayDrop("tray-main")
+	if !tc.Registered() {
+		t.Fatal("NewTrayDrop 应完成注册")
+	}
+	reg := tc.Registration()
+	if reg.RulesFingerprint != a.Drop.Rules().Fingerprint() {
+		t.Fatal("托盘注册规则指纹必须与 App 共享管线一致")
+	}
+
+	ten := []string{
+		"img01.png", "img02.jpg", "img03.jpeg", "img04.gif", "img05.webp", "doc01.pdf",
+		"setup.exe", "run.bat", "README", "invoice.pdf.exe",
+	}
+	trayEv := tc.Drop(ten)
+	mainRec := a.DropToMain(ten)
+	if len(trayEv.Accepted) != len(mainRec.Verdict.Accepted) ||
+		len(trayEv.Rejected) != len(mainRec.Verdict.Rejected) {
+		t.Fatalf("托盘与主窗口同批判定必须一致：tray %d/%d main %d/%d",
+			len(trayEv.Accepted), len(trayEv.Rejected),
+			len(mainRec.Verdict.Accepted), len(mainRec.Verdict.Rejected))
+	}
+	if len(trayEv.Accepted) != 6 || len(trayEv.Rejected) != 4 {
+		t.Fatalf("十文件应 6 接 4 拒，实得 %d/%d", len(trayEv.Accepted), len(trayEv.Rejected))
+	}
+	if len(a.Drop.Records()) != 2 {
+		t.Fatalf("托盘与主窗口各一次处理，共享管线应有 2 条记录，实得 %d", len(a.Drop.Records()))
+	}
+	if tc.Icon().Color != "partial" {
+		t.Fatalf("混合批次图标应为 partial 琥珀，实得 %s", tc.Icon().Color)
+	}
+}

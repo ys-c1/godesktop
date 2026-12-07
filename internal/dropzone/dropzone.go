@@ -15,16 +15,23 @@ type Verdict struct {
 	Reason   map[string]string
 }
 
-// Parse 按扩展名白名单判定，扩展名统一小写。
+// Parse 按扩展名白名单判定，扩展名统一小写。白名单含 "*" 时全接收
+// （仅供"规则分叉"对照实验使用，生产默认白名单不含通配项）。
 func Parse(paths []string, allow []string) *Verdict {
 	ok := map[string]bool{}
+	wildcard := false
 	for _, a := range allow {
-		ok[strings.ToLower(a)] = true
+		a = strings.ToLower(strings.TrimSpace(a))
+		if a == "*" {
+			wildcard = true
+			continue
+		}
+		ok[a] = true
 	}
 	v := &Verdict{Reason: map[string]string{}}
 	for _, p := range paths {
 		ext := strings.ToLower(strings.TrimSpace(filepath.Ext(p)))
-		if ok[ext] {
+		if wildcard || ok[ext] {
 			v.Accepted = append(v.Accepted, p)
 			continue
 		}
