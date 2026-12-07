@@ -4,6 +4,7 @@ package api
 import (
 	"time"
 
+	"godesktop/internal/dropzone"
 	"godesktop/internal/ipc"
 	"godesktop/internal/lifecycle"
 	"godesktop/internal/model"
@@ -40,6 +41,8 @@ type App struct {
 	Windows *window.Manager
 	IPC     *ipc.Router
 	Life    *lifecycle.Manager
+	// Drops 是主窗口投放区与托盘投放目标共用的目标注册表与判定管线。
+	Drops *dropzone.Registry
 }
 
 // New 建应用。
@@ -49,6 +52,7 @@ func New(opt Options) *App {
 		Windows: window.New(model.Rect{X: 0, Y: 0, W: opt.ScreenW, H: opt.ScreenH}),
 		IPC:     ipc.New(time.Duration(opt.IPCTimeoutMS) * time.Millisecond),
 		Life:    lifecycle.New(),
+		Drops:   dropzone.NewRegistry(2),
 	}
 }
 
