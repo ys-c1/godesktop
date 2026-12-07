@@ -27,10 +27,11 @@ type Window struct {
 
 // TrayItem 是托盘菜单项。
 type TrayItem struct {
-	ID      string
-	Label   string
-	Enabled bool
-	Checked bool
+	ID       string
+	Label    string
+	Enabled  bool
+	Checked  bool
+	Children []TrayItem // 子菜单，构成托盘层级；叶子项为空
 }
 
 // Request 是一条 IPC 请求。

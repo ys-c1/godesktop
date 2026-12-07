@@ -4,6 +4,7 @@ package window
 import (
 	"sort"
 
+	"godesktop/internal/accessibility"
 	"godesktop/internal/model"
 )
 
@@ -12,11 +13,18 @@ type Manager struct {
 	screen model.Rect
 	wins   map[string]*model.Window
 	order  []string // 从底到顶
+	a11y   accessibility.Sink
 }
 
 // New 建窗口管理器，screen 是可用屏幕区域。
 func New(screen model.Rect) *Manager {
 	return &Manager{screen: screen, wins: map[string]*model.Window{}}
+}
+
+// SetAccessibilitySink 挂上无障碍事件接收方；传 nil 关闭广播（默认）。
+// 窗口聚焦是必须广播的位置之一，不广播时读屏停留在旧窗口。
+func (m *Manager) SetAccessibilitySink(s accessibility.Sink) {
+	m.a11y = s
 }
 
 // Clamp 把窗口矩形夹回屏幕内，保证至少露出标题栏。
@@ -73,12 +81,22 @@ func (m *Manager) raise(id string) {
 	}
 }
 
-// Focus 把窗口置顶并返回它的编号。
+// Focus 把窗口置顶并返回它的编号，同时广播窗口焦点事件。
 func (m *Manager) Focus(id string) (string, error) {
-	if _, ok := m.wins[id]; !ok {
+	w, ok := m.wins[id]
+	if !ok {
 		return "", model.ErrNotFound
 	}
 	m.raise(id)
+	if m.a11y != nil {
+		m.a11y.Emit(accessibility.Event{
+			Kind:     accessibility.EventFocus,
+			Role:     accessibility.RoleWindow,
+			Control:  id,
+			Name:     w.Title,
+			WindowID: id,
+		})
+	}
 	return id, nil
 }
 
