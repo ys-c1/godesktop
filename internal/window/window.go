@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	"godesktop/internal/model"
+	"godesktop/internal/redact"
 )
 
 // Manager 管一组窗口。
@@ -43,8 +44,10 @@ func (m *Manager) Clamp(r model.Rect) model.Rect {
 	return r
 }
 
-// Open 打开或更新窗口，并置顶。
+// Open 打开或更新窗口，并置顶。标题在入库前统一去掉路径，
+// 保证标题栏与后续截图分享不会带出用户目录结构。
 func (m *Manager) Open(w model.Window) model.Window {
+	w.Title = redact.ScrubTitle(w.Title).Text
 	w.Bounds = m.Clamp(w.Bounds)
 	w.Visible = true
 	if old, ok := m.wins[w.ID]; ok {
