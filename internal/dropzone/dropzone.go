@@ -8,11 +8,14 @@ import (
 	"godesktop/internal/model"
 )
 
-// Verdict 是一次投放的判定结果。
+// Verdict 是一次投放/粘贴文件判定的结果。
 type Verdict struct {
 	Accepted []string
 	Rejected []string
 	Reason   map[string]string
+	// Code 记录每个被拒路径的稳定故障码（见 judge.go 的 Code* 常量），
+	// 供统一入口做分支统计；面向用户的文案仍以 Reason 为准。
+	Code map[string]string
 }
 
 // Parse 按扩展名白名单判定，扩展名统一小写。

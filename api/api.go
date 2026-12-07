@@ -4,6 +4,7 @@ package api
 import (
 	"time"
 
+	"godesktop/internal/intake"
 	"godesktop/internal/ipc"
 	"godesktop/internal/lifecycle"
 	"godesktop/internal/model"
@@ -40,6 +41,9 @@ type App struct {
 	Windows *window.Manager
 	IPC     *ipc.Router
 	Life    *lifecycle.Manager
+	// Intake 是文件/文本统一接收链；由 WireIntake 装配，
+	// 拖放、粘贴、键盘/无障碍与 IPC 入口共用。
+	Intake *intake.Chain
 }
 
 // New 建应用。
