@@ -14,11 +14,16 @@ import (
 
 // 类型别名。
 type (
-	Window   = model.Window
-	Rect     = model.Rect
-	TrayItem = model.TrayItem
-	State    = lifecycle.State
-	Plan     = update.Plan
+	Window        = model.Window
+	Rect          = model.Rect
+	TrayItem      = model.TrayItem
+	State         = lifecycle.State
+	Plan          = update.Plan
+	Selector      = update.Selector
+	Package       = update.Package
+	BaselineTable = update.BaselineTable
+	Assumptions   = update.Assumptions
+	Metrics       = update.Metrics
 )
 
 // Options 是所有可调参数的唯一入口。
@@ -62,3 +67,24 @@ func DecideUpdate(failPercent, limit int, p *Plan) string {
 	}
 	return update.Decide(failPercent, limit, p)
 }
+
+// NewUpdateSelector 建按跨度分档的基线选择器，table 传 nil 用默认表。
+func NewUpdateSelector(table *BaselineTable) *Selector {
+	return update.NewSelector(table)
+}
+
+// LoadBaselineTable 从 JSON 配置加载并校验基线表。
+func LoadBaselineTable(path string) (*BaselineTable, error) {
+	return update.LoadTable(path)
+}
+
+// DefaultBaselineTable 返回内置默认分档表。
+func DefaultBaselineTable() *BaselineTable { return update.DefaultTable() }
+
+// CompareUpdateStrategy 在同一组假设下核对两种策略的失败率与体积。
+func CompareUpdateStrategy(table *BaselineTable, a Assumptions) (fixed, tiered Metrics) {
+	return update.EvalFixedAdjacent(table, a), update.EvalTiered(table, a)
+}
+
+// DefaultAssumptions 返回核对用默认假设（span>=2 请求占 18%）。
+func DefaultAssumptions() Assumptions { return update.DefaultAssumptions() }

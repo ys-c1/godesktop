@@ -31,4 +31,36 @@ func main() {
 
 	plan := api.Plan{Version: "1.2.0", Percent: 10}
 	fmt.Println("offer:", plan.ShouldOffer("user-1"), "decide:", api.DecideUpdate(1, 5, &plan), "percent:", plan.Percent)
+
+	if len(os.Args) > 1 && os.Args[1] == "baseline" {
+		demoBaseline()
+	}
+}
+
+func demoBaseline() {
+	sel := api.NewUpdateSelector(nil)
+	cases := [][2]string{
+		{"1.3.0", "1.4.0"}, // span=1
+		{"1.2.0", "1.4.0"}, // span=2
+		{"1.1.0", "1.4.0"}, // span=3
+		{"1.0.0", "1.4.0"}, // span=4
+	}
+	fmt.Println("== 按跨度分档 ==")
+	for _, c := range cases {
+		span, _ := sel.SpanOf(c[0], c[1])
+		pkg, err := sel.Select(c[0], c[1])
+		if err != nil {
+			fmt.Printf("%s->%s span=%d 错误: %v\n", c[0], c[1], span, err)
+			continue
+		}
+		fmt.Printf("%s->%s span=%d kind=%s anchor=%s size=%dMB steps=%d reason=%s\n",
+			c[0], c[1], span, pkg.Kind, pkg.Anchor, pkg.SizeMB, len(pkg.Steps), pkg.Reason)
+	}
+
+	fmt.Println("== 策略核对（默认假设：span>=2 请求占 18%） ==")
+	fixed, tiered := api.CompareUpdateStrategy(api.DefaultBaselineTable(), api.DefaultAssumptions())
+	fmt.Printf("固定相邻 失败率=%.1f%% 平均体积=%.1fMB (蒙特卡洛 %.1f%%)\n",
+		fixed.FailRate*100, fixed.AvgSizeMB, fixed.MCFailRate*100)
+	fmt.Printf("按跨度档 失败率=%.1f%% 平均体积=%.1fMB (蒙特卡洛 %.1f%%)\n",
+		tiered.FailRate*100, tiered.AvgSizeMB, tiered.MCFailRate*100)
 }
