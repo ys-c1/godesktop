@@ -1,6 +1,8 @@
 package api
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -50,5 +52,51 @@ func TestPlanRollback(t *testing.T) {
 	}
 	if !p.RolledOut {
 		t.Fatal("回滚后标记未置位")
+	}
+}
+
+func TestImportFilesNoResidualTemps(t *testing.T) {
+	src := t.TempDir()
+	var paths []string
+	for _, name := range []string{"a.bin", "b.bin"} {
+		p := filepath.Join(src, name)
+		if err := os.WriteFile(p, []byte("hello"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		paths = append(paths, p)
+	}
+	a := New(DefaultOptions())
+	dst := t.TempDir()
+	res, prog := a.ImportFiles(dst, paths)
+	if len(res.Imported) != 2 || len(res.Failed) != 0 {
+		t.Fatalf("应全部入库：%+v", res)
+	}
+	if prog.Percent() != 100 || prog.Message() != "" {
+		t.Fatalf("进度应到 100%% 且无提示：pct=%d msg=%q", prog.Percent(), prog.Message())
+	}
+	if n, err := ResidualTempFiles(dst); err != nil || n != 0 {
+		t.Fatalf("不应残留临时文件：%d（%v）", n, err)
+	}
+}
+
+func TestImportFilesKeepsOriginalPathOnFailure(t *testing.T) {
+	a := New(DefaultOptions())
+	dst := t.TempDir()
+	missing := filepath.Join(t.TempDir(), "gone.bin")
+	res, prog := a.ImportFiles(dst, []string{missing})
+	if len(res.Failed) != 1 {
+		t.Fatalf("应记录失败：%+v", res)
+	}
+	if res.Failed[0].Path != missing {
+		t.Fatalf("失败须保留原始路径，实为 %q", res.Failed[0].Path)
+	}
+	if got := RetryFiles(res); len(got) != 0 {
+		t.Fatalf("路径不存在不属于句柄失效，不应自动重试：%v", got)
+	}
+	if prog.Message() == "" {
+		t.Fatal("窗口侧应有失败提示")
+	}
+	if prog.Percent() != 0 {
+		t.Fatalf("失败文件没有可计入字节，进度应停在原处：%d", prog.Percent())
 	}
 }
