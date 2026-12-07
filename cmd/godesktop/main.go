@@ -29,6 +29,21 @@ func main() {
 	menu.Rule(func(it api.TrayItem) bool { return it.ID != "exit" })
 	fmt.Println("tray enabled:", menu.Enabled(), "check:", menu.SetChecked("open", true))
 
+	dl, err := api.NewDownload("1.2.0", 200<<20, "sha256:demo", 4<<20)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	// 断网前 50 片里只有 35 片校验通过，剩下 15 片要重下。
+	for _, c := range dl.Chunks()[:35] {
+		_ = dl.MarkVerified(c)
+	}
+	dl.Offline()
+	cmp := dl.Compare()
+	fmt.Printf("resume: 省 %d/%d 字节 (%.0f%%), 整包校验省 %d 次, 可跳过 %.0f%%\n",
+		cmp.SavedBytes, cmp.OffsetOnly.RedownloadBytes, cmp.SavedRatio*100,
+		cmp.WholeVerifySaved, cmp.SavedRatio*100)
+
 	plan := api.Plan{Version: "1.2.0", Percent: 10}
 	fmt.Println("offer:", plan.ShouldOffer("user-1"), "decide:", api.DecideUpdate(1, 5, &plan), "percent:", plan.Percent)
 }

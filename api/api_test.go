@@ -52,3 +52,34 @@ func TestPlanRollback(t *testing.T) {
 		t.Fatal("回滚后标记未置位")
 	}
 }
+
+func TestResumeByVerifiedChunks(t *testing.T) {
+	s, err := NewDownload("2.1.0", 1_000_000, "sha256:demo", 100_000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 7; i++ {
+		if err := s.MarkVerified(s.Chunks()[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Offline()
+	c := s.Compare()
+	if c.OffsetOnly.RedownloadBytes != 1_000_000 || c.Chunked.RedownloadChunks != 3 {
+		t.Fatalf("两版工作量不对：%+v", c)
+	}
+	if c.SavedRatio < 0.69 || c.SavedRatio > 0.70 {
+		t.Fatalf("省下比例应约七成，实为 %.3f", c.SavedRatio)
+	}
+	if c.Chunked.WholeVerifyPasses != 1 || c.OffsetOnly.WholeVerifyPasses != 2 {
+		t.Fatalf("整包校验次数不对：%+v", c)
+	}
+	if c.Chunked.ChunkVerifyCalls != 3 {
+		t.Fatalf("逐片校验次数不对：%d", c.Chunked.ChunkVerifyCalls)
+	}
+	for _, ch := range s.RedownloadChunks() {
+		if s.VerifiedChunk(ch.Index) {
+			t.Fatalf("分片 %d 已校验却进了重下集合", ch.Index)
+		}
+	}
+}
