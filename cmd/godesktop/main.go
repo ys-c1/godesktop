@@ -5,12 +5,17 @@ import (
 	"os"
 
 	"godesktop/api"
+	"godesktop/internal/focus"
 )
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: godesktop demo")
+		fmt.Fprintln(os.Stderr, "usage: godesktop demo|focus")
 		os.Exit(2)
+	}
+	if os.Args[1] == "focus" {
+		runFocus()
+		return
 	}
 	app := api.New(api.DefaultOptions())
 	app.Windows.Open(api.Window{ID: "main", Title: "主页", Bounds: api.Rect{X: 100, Y: 100, W: 800, H: 600}})
@@ -31,4 +36,25 @@ func main() {
 
 	plan := api.Plan{Version: "1.2.0", Percent: 10}
 	fmt.Println("offer:", plan.ShouldOffer("user-1"), "decide:", api.DecideUpdate(1, 5, &plan), "percent:", plan.Percent)
+}
+
+// runFocus 用同一段脚本跑“转移”与“不转移”两版，并排打印计数。
+func runFocus() {
+	in := focus.DefaultIntent()
+	legacy, err := focus.RunSession(focus.LegacyPolicy, "legacy", in)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	transfer, err := focus.RunSession(focus.TransferPolicy, "transfer", in)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	fmt.Println("三类焦点时机：进入（弹窗显示）/ 存续（弹窗打开期间）/ 离开（弹窗关闭）")
+	fmt.Println()
+	if err := focus.Table(os.Stdout, legacy, transfer); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 }
